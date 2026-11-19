@@ -506,7 +506,7 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 
   Para ver ou cancelar seu agendamento: {{link}}
 
-  Qualquer dúvida, é só responder esta mensagem.
+  Este número só envia avisos automáticos.
   ```
 
   `booking_cancelled`
@@ -519,7 +519,7 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 
   Para agendar um novo horário: {{link}}
 
-  Qualquer dúvida, é só responder esta mensagem.
+  Este número só envia avisos automáticos.
   ```
 
   `booking_reminder`
@@ -532,13 +532,22 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 
   Detalhes do agendamento: {{link}}
 
-  Qualquer dúvida, é só responder esta mensagem.
+  Este número só envia avisos automáticos.
   ```
 
-  Meta refuses a body that starts or ends with a variable, hence the closing line (replies reach the owner's app through coexistence). Sample values: `Ana`, `Aline Prata Nails`, `Esmaltação em gel`, `Quarta, 18 de novembro · 09:00 às 10:00`, `https://alinepratanails.site/bookings/exemplo`.
+  Meta refuses a body that starts or ends with a variable, hence the closing line. Sample values: `Ana`, `Aline Prata Nails`, `Esmaltação em gel`, `Quarta, 18 de novembro · 09:00 às 10:00`, `https://alinepratanails.site/bookings/exemplo`.
 
 ### WhatsApp on/off by the owner (2026-11-19)
 
 - **The owner turns WhatsApp messages on or off in Loja → Mensagens** ("Enviar mensagens no WhatsApp", `settings.is_whatsapp_enabled`, off by default; saves on change, owner-only on the server, `PUT /api/admin/store/whatsapp`). The switch appears only once `NUXT_WHATSAPP_ACCESS_TOKEN` and `NUXT_WHATSAPP_PHONE_NUMBER_ID` are on the server (white label: another store may have no WhatsApp).
 - **`NUXT_PUBLIC_IS_WHATSAPP_ENABLED` is gone.** This supersedes "the flag is what makes the site promise messages" above: messages go out, and the site promises them (reminders opt-in, confirmation line, "Avisar a cliente"), only while the switch is on **and** the credentials are set. One server helper, `isWhatsappActive(settings)`, decides it; the site and panel read it as `isWhatsappActive` from `/api/store` (`useWhatsappActive()`).
 - Turn it on only after the templates are approved, or the first messages are refused (and lost).
+
+### WhatsApp number: a new one, only for automatic messages (2026-11-19)
+
+- **Coexistence is out:** Meta lets only Solution Partners and Tech Providers onboard a WhatsApp Business app number to the Cloud API with coexistence; a store's own app cannot. A partner costs a monthly fee, and becoming a Tech Provider (business verification, app review, Embedded Signup) is too much for one store.
+- **Unofficial WhatsApp Web robots are out** (Evolution API, Baileys, Z-API, or our own): against WhatsApp's terms, and a ban would take the number the owner serves clients with.
+- **Moving the owner's number to the API is out:** it would leave the WhatsApp Business app, and she serves clients there.
+- **Chosen: a new number (a cheap prepaid SIM, needed once for verification) on the Cloud API, only for automatic messages**, under the store's name; the owner keeps her number in the app. This supersedes "the owner's WhatsApp Business number through coexistence, or a new one" in the plan, and the template closing line now says the number only sends automatic messages.
+- **A client who replies is sent to the owner:** a webhook answers any incoming message (free text is allowed within 24 h of the client's message) with a short note and a link to the store's WhatsApp (`settings.whatsapp`). Not built yet.
+- Not doing it now: the Meta portfolio and app exist; the number, templates and webhook wait.

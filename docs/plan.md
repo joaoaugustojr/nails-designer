@@ -65,7 +65,9 @@ Steps marked **(you)** are done by hand, guided step by step; the rest is code w
 
 ## Phase 6 — WhatsApp
 
-- [ ] **(you)** Meta Business portfolio (on João's Facebook, in the store's name; the owner's Facebook is not needed), app, number (the owner's WhatsApp Business number through coexistence, or a new one), utility templates approved: `booking_confirmation`, `booking_cancelled`, `booking_reminder`.
+- [x] **(you)** Meta Business portfolio (on João's Facebook, in the store's name) and developer app with the WhatsApp use case.
+- [ ] **(you)** New number (prepaid SIM, only for automatic messages; the owner keeps hers in the app) added to the app, display name with the store's name, utility templates approved: `booking_confirmation`, `booking_cancelled`, `booking_reminder` (texts in decisions.md).
+- [ ] Webhook for incoming messages: reply with a note and a link to the store's WhatsApp.
 - [x] WhatsApp Cloud API channel: confirmation, cancellation and reminders.
 - [x] Thank-you page: add back "A confirmação foi enviada para o seu WhatsApp." behind `isWhatsappActive`.
 - [x] Owner switch in Loja → Mensagens to turn WhatsApp messages on or off (shown once the credentials are set); replaces `NUXT_PUBLIC_IS_WHATSAPP_ENABLED`.
