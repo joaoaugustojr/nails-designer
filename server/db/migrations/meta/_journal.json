@@ -36,6 +36,13 @@
       "when": 1795035509918,
       "tag": "0004_panel_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795109427349,
+      "tag": "0005_whatsapp_setting",
+      "breakpoints": true
     }
   ]
 }

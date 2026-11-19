@@ -23,10 +23,12 @@ const { form, errors, error, isSlotTaken, isSaving, confirm } = useBookingForm({
   startMinute,
 });
 
-const { isWhatsappEnabled } = useRuntimeConfig().public;
-const cancelHint = isWhatsappEnabled
-  ? "Imprevisto? A mensagem de confirmação explica como desmarcar."
-  : "Imprevisto? Depois de confirmar, você vê como desmarcar.";
+const isWhatsappActive = await useWhatsappActive();
+const cancelHint = computed(() =>
+  isWhatsappActive.value
+    ? "Imprevisto? A mensagem de confirmação explica como desmarcar."
+    : "Imprevisto? Depois de confirmar, você vê como desmarcar.",
+);
 
 const when = computed(() => {
   if (!data.value) return "";
@@ -76,7 +78,7 @@ const when = computed(() => {
             autocomplete="tel-national"
             :aria-invalid="!!errors.phone || undefined"
           />
-          <FieldDescription v-if="isWhatsappEnabled">
+          <FieldDescription v-if="isWhatsappActive">
             A confirmação e os lembretes chegam no seu WhatsApp.
           </FieldDescription>
           <FieldError v-if="errors.phone">{{ errors.phone }}</FieldError>
@@ -84,7 +86,7 @@ const when = computed(() => {
       </FieldGroup>
 
       <SurfaceCard
-        v-if="isWhatsappEnabled"
+        v-if="isWhatsappActive"
         as="label"
         class="flex cursor-pointer items-start gap-3 p-3.5"
       >

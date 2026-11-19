@@ -13,6 +13,7 @@ export async function getPublicStore() {
     accentColor: store.accentColor,
     timezone: store.timezone,
     isWaitlistEnabled: store.isWaitlistEnabled,
+    isWhatsappActive: isWhatsappActive(store),
     siteUrl: useRuntimeConfig().siteUrl,
   };
 }
@@ -46,6 +47,8 @@ export async function getStoreSettings() {
     instagram: store.instagram,
     about: store.about,
     thankYouMessage: store.thankYouMessage,
+    isWhatsappEnabled: store.isWhatsappEnabled,
+    isWhatsappConfigured: isWhatsappConfigured(),
   };
 }
 

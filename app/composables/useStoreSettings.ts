@@ -32,6 +32,7 @@ export async function useStoreSettings() {
   const errors = ref<Partial<Record<FieldName, string>>>({});
   const error = ref("");
   const isSaving = ref(false);
+  const isSavingWhatsapp = ref(false);
   const uploading = ref<"logo" | "cover" | null>(null);
   const { confirmAction } = useConfirmDialog();
 
@@ -75,6 +76,19 @@ export async function useStoreSettings() {
       error.value = "Não foi possível salvar. Tente novamente.";
     } finally {
       isSaving.value = false;
+    }
+  }
+
+  async function setWhatsappEnabled(isEnabled: boolean) {
+    error.value = "";
+    isSavingWhatsapp.value = true;
+    try {
+      await $fetch("/api/admin/store/whatsapp", { method: "PUT", body: { isEnabled } });
+    } catch {
+      error.value = "Não foi possível salvar. Tente novamente.";
+    } finally {
+      await reload();
+      isSavingWhatsapp.value = false;
     }
   }
 
@@ -130,8 +144,10 @@ export async function useStoreSettings() {
     errors,
     error,
     isSaving,
+    isSavingWhatsapp,
     uploading,
     save,
+    setWhatsappEnabled,
     uploadLogo,
     addCover,
     removeCover,

@@ -62,6 +62,7 @@ export const settings = sqliteTable(
     clientCanCancel: integer({ mode: "boolean" }).notNull().default(false),
     cancelDeadlineMinutes: integer().notNull().default(120),
     isWaitlistEnabled: integer({ mode: "boolean" }).notNull().default(true),
+    isWhatsappEnabled: integer({ mode: "boolean" }).notNull().default(false),
   },
   (t) => [check("settings_single_row", sql`${t.id} = 1`)],
 );

@@ -16,7 +16,7 @@ const {
   chooseClient,
   save,
 } = usePanelBookingForm(prefill);
-const { isWhatsappEnabled } = useRuntimeConfig().public;
+const isWhatsappActive = await useWhatsappActive();
 
 useHead({ title: "Novo agendamento" });
 
@@ -114,7 +114,7 @@ const conflictText = computed(() => {
         <FieldError v-if="errors.priceCents">{{ errors.priceCents }}</FieldError>
       </Field>
 
-      <SurfaceCard v-if="isWhatsappEnabled" class="p-3.5">
+      <SurfaceCard v-if="isWhatsappActive" class="p-3.5">
         <Field orientation="horizontal" class="justify-between">
           <FieldLabel for="reminders" class="text-[15px]">Lembretes no WhatsApp</FieldLabel>
           <Switch id="reminders" v-model="form.remindersOptIn" />

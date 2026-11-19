@@ -14,7 +14,10 @@ vi.stubGlobal("createError", (error: object) => Object.assign(new Error(), error
 const dir = mkdtempSync(join(tmpdir(), "nails-bookings-"));
 const db = createDatabase(`file:${join(dir, "test.db")}`);
 vi.stubGlobal("useDb", async () => db);
-const runtimeConfig = { siteUrl: "https://example.com", public: { isWhatsappEnabled: true } };
+const runtimeConfig = {
+  siteUrl: "https://example.com",
+  whatsapp: { accessToken: "", phoneNumberId: "" },
+};
 vi.stubGlobal("useRuntimeConfig", () => runtimeConfig);
 const settings = {
   storeName: "Studio",
@@ -25,6 +28,7 @@ const settings = {
   maxDaysAhead: 30,
   clientCanCancel: true,
   cancelDeadlineMinutes: 120,
+  isWhatsappEnabled: false,
 };
 vi.stubGlobal("readSettings", async () => settings);
 
@@ -78,9 +82,7 @@ describe("createBooking", () => {
   });
 
   it("saves no reminders opt-in while WhatsApp is off", async () => {
-    runtimeConfig.public.isWhatsappEnabled = false;
     await createBooking(request({ remindersOptIn: true }));
-    runtimeConfig.public.isWhatsappEnabled = true;
     expect(await db.query.bookings.findFirst()).toMatchObject({ remindersOptIn: false });
   });
 
@@ -111,9 +113,9 @@ describe("createBooking", () => {
     await createBooking(same);
     expect(log).toHaveBeenCalledOnce();
     expect(log).toHaveBeenCalledWith("Notification booking_confirmation to 11912345678", {
-      clientFirstName: "Ana",
-      storeName: "Studio",
-      serviceName: "Gel",
+      client_first_name: "Ana",
+      store_name: "Studio",
+      service_name: "Gel",
       when: "Quarta, 18 de novembro · 09:00 às 10:00",
       link: `https://example.com/bookings/${token}`,
     });

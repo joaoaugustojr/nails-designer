@@ -10,8 +10,10 @@ const {
   errors,
   error,
   isSaving,
+  isSavingWhatsapp,
   uploading,
   save,
+  setWhatsappEnabled,
   uploadLogo,
   addCover,
   removeCover,
@@ -142,6 +144,27 @@ async function logout() {
           </Field>
         </FieldGroup>
       </fieldset>
+
+      <section v-if="store?.isWhatsappConfigured" class="mt-2 flex flex-col gap-2">
+        <PanelSectionTitle>Mensagens</PanelSectionTitle>
+        <SurfaceCard
+          class="flex min-h-[46px] items-center justify-between gap-3 px-3.5 py-2 text-sm"
+        >
+          <label for="whatsapp-enabled" class="flex flex-col">
+            Enviar mensagens no WhatsApp
+            <span class="text-xs text-muted-foreground">
+              Confirmação, cancelamento e lembretes para as clientes
+            </span>
+          </label>
+          <Switch
+            id="whatsapp-enabled"
+            size="sm"
+            :model-value="store.isWhatsappEnabled"
+            :disabled="!canEdit || isSavingWhatsapp"
+            @update:model-value="setWhatsappEnabled"
+          />
+        </SurfaceCard>
+      </section>
 
       <section class="mt-2 flex flex-col gap-2">
         <PanelSectionTitle>Aparência</PanelSectionTitle>

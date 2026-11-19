@@ -6,7 +6,6 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { createDatabase, migrateDatabase } from "../db/client";
 import { bookings, clients, services, waitlistRequests, workingHours } from "../db/schema";
 import { createPanelBooking } from "./bookings";
-import * as notifications from "./notifications";
 import { createWaitlistRequest, listWaitlist } from "./waitlist";
 
 vi.stubGlobal("createError", (error: object) => Object.assign(new Error(), error));
@@ -15,7 +14,7 @@ const db = createDatabase(`file:${join(dir, "test.db")}`);
 vi.stubGlobal("useDb", async () => db);
 vi.stubGlobal("useRuntimeConfig", () => ({
   siteUrl: "https://example.com",
-  public: { isWhatsappEnabled: true },
+  whatsapp: { accessToken: "", phoneNumberId: "" },
 }));
 const settings = {
   storeName: "Studio",
@@ -71,17 +70,13 @@ afterEach(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("createWaitlistRequest", () => {
-  it("saves the request and tells the owner on WhatsApp", async () => {
-    const sent = vi.spyOn(notifications, "notify");
+  it("saves the request", async () => {
     await createWaitlistRequest(request());
     expect(await db.query.waitlistRequests.findFirst()).toMatchObject({
       serviceName: "Gel",
       dates: ["2026-11-19", "2026-11-20"],
       lastDate: "2026-11-20",
     });
-    expect(sent).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "11999990000", template: "waitlist_request" }),
-    );
   });
 
   it("refuses requests while the waitlist is off", async () => {

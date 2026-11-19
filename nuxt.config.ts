@@ -20,7 +20,8 @@ export default defineNuxtConfig({
     admin: { name: "", email: "", password: "" },
     session: { maxAge: 60 * 60 * 24 * 7 },
     vapidPrivateKey: "",
-    public: { isWhatsappEnabled: false, vapidPublicKey: "" },
+    whatsapp: { accessToken: "", phoneNumberId: "" },
+    public: { vapidPublicKey: "" },
   },
 
   // `dark` / `light` class on <html>, matching shadcn's `.dark` variant.

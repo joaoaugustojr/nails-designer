@@ -487,3 +487,58 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 - `push_subscriptions` (endpoint unique, cascades with its user). A subscription the push service reports gone (404/410) is deleted. Sending never blocks or fails the booking (callers do not await it).
 - **Keys:** `NUXT_PUBLIC_VAPID_PUBLIC_KEY` and `NUXT_VAPID_PRIVATE_KEY` (`pnpm exec web-push generate-vapid-keys`); the VAPID subject is `NUXT_SITE_URL`, which must be https. Without the keys the switch is hidden and nothing is sent (white label: another store may skip it).
 - `web-push` pinned to 3.6.7: 4.0.0 was 12 days old, ESM-only, and has no matching types yet.
+
+### WhatsApp Cloud API channel (2026-11-19)
+
+- **`notify` sends through the WhatsApp Cloud API** (Graph API `v26.0`, `POST /<phone number id>/messages`) only when `NUXT_PUBLIC_IS_WHATSAPP_ENABLED` is on **and** `NUXT_WHATSAPP_ACCESS_TOKEN` and `NUXT_WHATSAPP_PHONE_NUMBER_ID` are set; otherwise it only logs, as before. Credentials alone never start sending: the flag is what makes the site promise messages.
+- **It never throws:** a refused message (non-2xx) or a network error is logged and lost. No retries, queue or delivery webhooks for now.
+- **Templates use named parameters** (Meta allows lowercase and underscores only), so the variables in `bookingMessage` are the template's parameter names. Language `pt_BR`, category Utility. Numbers get the `55` country code through `internationalPhone` (shared with `whatsappUrl`).
+- **No WhatsApp to the owner for waitlist requests:** with coexistence the store's number is the sender, so it cannot message itself, and the panel push already covers new requests. `waitlistMessage` and the `waitlist_request` template are gone.
+- **Template texts to create in WhatsApp Manager** (Utility, Portuguese (BR), "Name" variable type):
+
+  `booking_confirmation`
+
+  ```
+  Olá, {{client_first_name}}! Seu horário na {{store_name}} está confirmado.
+
+  Serviço: {{service_name}}
+  Quando: {{when}}
+
+  Para ver ou cancelar seu agendamento: {{link}}
+
+  Qualquer dúvida, é só responder esta mensagem.
+  ```
+
+  `booking_cancelled`
+
+  ```
+  Olá, {{client_first_name}}. Seu horário na {{store_name}} foi cancelado.
+
+  Serviço: {{service_name}}
+  Quando: {{when}}
+
+  Para agendar um novo horário: {{link}}
+
+  Qualquer dúvida, é só responder esta mensagem.
+  ```
+
+  `booking_reminder`
+
+  ```
+  Olá, {{client_first_name}}! Lembrete do seu horário na {{store_name}}.
+
+  Serviço: {{service_name}}
+  Quando: {{when}}
+
+  Detalhes do agendamento: {{link}}
+
+  Qualquer dúvida, é só responder esta mensagem.
+  ```
+
+  Meta refuses a body that starts or ends with a variable, hence the closing line (replies reach the owner's app through coexistence). Sample values: `Ana`, `Aline Prata Nails`, `Esmaltação em gel`, `Quarta, 18 de novembro · 09:00 às 10:00`, `https://alinepratanails.site/bookings/exemplo`.
+
+### WhatsApp on/off by the owner (2026-11-19)
+
+- **The owner turns WhatsApp messages on or off in Loja → Mensagens** ("Enviar mensagens no WhatsApp", `settings.is_whatsapp_enabled`, off by default; saves on change, owner-only on the server, `PUT /api/admin/store/whatsapp`). The switch appears only once `NUXT_WHATSAPP_ACCESS_TOKEN` and `NUXT_WHATSAPP_PHONE_NUMBER_ID` are on the server (white label: another store may have no WhatsApp).
+- **`NUXT_PUBLIC_IS_WHATSAPP_ENABLED` is gone.** This supersedes "the flag is what makes the site promise messages" above: messages go out, and the site promises them (reminders opt-in, confirmation line, "Avisar a cliente"), only while the switch is on **and** the credentials are set. One server helper, `isWhatsappActive(settings)`, decides it; the site and panel read it as `isWhatsappActive` from `/api/store` (`useWhatsappActive()`).
+- Turn it on only after the templates are approved, or the first messages are refused (and lost).

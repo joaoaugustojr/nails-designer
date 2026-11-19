@@ -8,7 +8,7 @@ import type { Database } from "../db/client";
 import { bookings, clients, services } from "../db/schema";
 import { findActiveService, freeStartMinutes } from "./availability";
 import { upsertClient } from "./clients";
-import { bookingMessage, notify } from "./notifications";
+import { bookingMessage, isWhatsappActive, notify } from "./notifications";
 import { bookingPush, pushToPanel } from "./push";
 
 const MS_PER_MINUTE = 60_000;
@@ -78,7 +78,7 @@ async function saveBooking(db: Database, booking: NewBooking, settings: Settings
         clientPhone: booking.phone,
         // The forms hide the opt-in while WhatsApp is off; saving it would send reminders
         // nobody was promised once it is turned on.
-        remindersOptIn: booking.remindersOptIn && useRuntimeConfig().public.isWhatsappEnabled,
+        remindersOptIn: booking.remindersOptIn && isWhatsappActive(settings),
         token,
         idempotencyKey: booking.idempotencyKey,
       }),

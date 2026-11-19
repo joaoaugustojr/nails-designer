@@ -25,8 +25,13 @@ export function maskPhone(typed: string) {
 // Not wa.me: its redirect turns emoji (e.g. in the store name) into "�" in the prefilled text.
 const WHATSAPP_SEND_URL = "https://api.whatsapp.com/send";
 
+// WhatsApp wants the country code; stored numbers are local unless typed with it.
+export function internationalPhone(digits: string) {
+  return digits.length <= LOCAL_DIGITS ? BRAZIL_CODE + digits : digits;
+}
+
 export function whatsappUrl(digits: string, message?: string) {
-  const phone = digits.length <= 11 ? BRAZIL_CODE + digits : digits;
+  const phone = internationalPhone(digits);
   return `${WHATSAPP_SEND_URL}?${new URLSearchParams(message ? { phone, text: message } : { phone })}`;
 }
 

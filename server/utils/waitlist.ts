@@ -4,7 +4,6 @@ import type { WaitlistInput } from "../../shared/schemas/waitlist";
 import { isOpenWeekday, todayIn } from "../../shared/utils/time";
 import { bookings, waitlistRequests } from "../db/schema";
 import { findActiveService, isBookableDate } from "./availability";
-import { notify, waitlistMessage } from "./notifications";
 import { pushToPanel, waitlistPush } from "./push";
 import { listOpenWeekdays } from "./schedule";
 
@@ -38,7 +37,6 @@ export async function createWaitlistRequest(input: WaitlistInput) {
     lastDate: input.dates.at(-1)!,
   };
   await db.insert(waitlistRequests).values(request);
-  if (settings.whatsapp) void notify(waitlistMessage(settings.whatsapp, request));
   void pushToPanel(waitlistPush(request));
 }
 

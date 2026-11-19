@@ -8,6 +8,7 @@ const { data } = await useFetch(`/api/bookings/${token}`);
 if (!data.value)
   throw createError({ statusCode: 404, statusMessage: "Agendamento não encontrado" });
 useHead({ title: "Agendamento confirmado" });
+const isWhatsappActive = await useWhatsappActive();
 
 const store = computed(() => data.value!.store);
 const booking = computed(() => data.value!.booking);
@@ -35,7 +36,10 @@ const when = computed(
       <h1 class="text-2xl font-extrabold tracking-tight">
         Obrigada, {{ booking.clientFirstName }}!
       </h1>
-      <p class="text-[15px] leading-normal text-muted-foreground">Seu horário está reservado.</p>
+      <p class="text-[15px] leading-normal text-muted-foreground">
+        Seu horário está reservado.
+        <template v-if="isWhatsappActive">A confirmação foi enviada para o seu WhatsApp.</template>
+      </p>
     </div>
 
     <blockquote

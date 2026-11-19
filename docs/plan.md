@@ -61,11 +61,12 @@ Steps marked **(you)** are done by hand, guided step by step; the rest is code w
 - [x] GitHub Actions: test → build arm64 → push GHCR → deploy on push to `main`. Upload a photo after the first deploy to prove `sharp` loaded its arm64 binary. **(you)** add the repository secrets.
 - [x] Nightly backup to R2 + healthchecks ping. **(you)** install the cron entry.
 - [x] Panel installable as a phone app (web app manifest, icons from the logo).
-- [ ] Panel push notifications: new booking, client cancellation, waitlist, 30 min before each client. **(you)** VAPID keys in the box's `.env`, then turn it on in each phone.
+- [x] Panel push notifications: new booking, client cancellation, waitlist, 30 min before each client. **(you)** VAPID keys in the box's `.env`, then turn it on in each phone.
 
 ## Phase 6 — WhatsApp
 
 - [ ] **(you)** Meta Business portfolio (on João's Facebook, in the store's name; the owner's Facebook is not needed), app, number (the owner's WhatsApp Business number through coexistence, or a new one), utility templates approved: `booking_confirmation`, `booking_cancelled`, `booking_reminder`.
-- [ ] WhatsApp Cloud API channel: confirmation, cancellation and reminders.
-- [ ] Thank-you page: add back "A confirmação foi enviada para o seu WhatsApp." behind `isWhatsappEnabled`.
-- [ ] **(you)** Set `NUXT_PUBLIC_IS_WHATSAPP_ENABLED=true` on the box.
+- [x] WhatsApp Cloud API channel: confirmation, cancellation and reminders.
+- [x] Thank-you page: add back "A confirmação foi enviada para o seu WhatsApp." behind `isWhatsappActive`.
+- [x] Owner switch in Loja → Mensagens to turn WhatsApp messages on or off (shown once the credentials are set); replaces `NUXT_PUBLIC_IS_WHATSAPP_ENABLED`.
+- [ ] **(you)** On the box: `NUXT_WHATSAPP_ACCESS_TOKEN` (system user permanent token) and `NUXT_WHATSAPP_PHONE_NUMBER_ID`; after the templates are approved, turn on "Enviar mensagens no WhatsApp" in Loja.
