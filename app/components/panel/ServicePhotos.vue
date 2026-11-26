@@ -2,7 +2,7 @@
 import { PlusIcon, XIcon } from "@lucide/vue";
 import { VueDraggable } from "vue-draggable-plus";
 
-import type { PhotoTile } from "~/composables/useServiceForm";
+import type { PhotoTile } from "~/composables/store/useServiceForm";
 
 const props = defineProps<{ max: number }>();
 const tiles = defineModel<PhotoTile[]>("tiles", { required: true });

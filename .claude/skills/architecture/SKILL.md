@@ -59,7 +59,7 @@ Rules every change must follow. Background and history: `docs/decisions.md`. Pro
 
 ## 5. Structure
 
-- `app/` — Vue app (Nuxt 4 `srcDir`): `pages/`, `layouts/` (`panel` for `/admin/**`), `components/` (`ui/` = shadcn, `panel/` = panel-only), `composables/`, `middleware/`.
+- `app/` — Vue app (Nuxt 4 `srcDir`): `pages/`, `layouts/` (`panel` for `/admin/**`), `components/` (`ui/` = shadcn, `panel/` = panel-only), `composables/` (one folder per domain: `bookings/`, `clients/`, `store/`, `users/`, `waitlist/`; cross-cutting ones at the root; all auto-imported via `imports.dirs`), `middleware/`.
 - `server/api/` — HTTP handlers, thin: validate input with zod (`readValidatedBody`, `getValidatedQuery`), call a `server/utils` function, return data.
 - `server/utils/` — auto-imported server helpers (`useDb`, `requirePanelUser`, `currentPanelUser`, domain logic). **Utils call `useDb()` themselves** (never take a `db` argument, except helpers that must join a caller's transaction); **the single settings row is read and written only through `readSettings()` / `writeSettings()`**. Tests stub Nuxt auto-imports with `vi.stubGlobal("useDb", …)` (and `createError`, `hashPassword` when used).
 - `server/db/` — `schema.ts`, `client.ts`, `migrations/`. Explicit imports so plain Vitest can load them.

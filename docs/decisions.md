@@ -551,3 +551,8 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 - **Chosen: a new number (a cheap prepaid SIM, needed once for verification) on the Cloud API, only for automatic messages**, under the store's name; the owner keeps her number in the app. This supersedes "the owner's WhatsApp Business number through coexistence, or a new one" in the plan, and the template closing line now says the number only sends automatic messages.
 - **A client who replies is sent to the owner:** a webhook answers any incoming message (free text is allowed within 24 h of the client's message) with a short note and a link to the store's WhatsApp (`settings.whatsapp`). Not built yet.
 - Not doing it now: the Meta portfolio and app exist; the number, templates and webhook wait.
+
+### Composables grouped by domain (2026-11-26)
+
+- `app/composables/` has one folder per domain (`bookings/`, `clients/`, `store/`, `users/`, `waitlist/`); cross-cutting composables (`useConfirmDialog`, `usePushNotifications`) stay at the root.
+- Nuxt auto-imports only the top level by default, so `nuxt.config.ts` sets `imports: { dirs: ["composables/**"] }`. Callers keep using them without imports.

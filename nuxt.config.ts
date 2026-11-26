@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ["@nuxt/eslint", "shadcn-nuxt", "nuxt-auth-utils", "@nuxtjs/color-mode"],
   css: ["~/assets/css/main.css", "~/assets/css/brand.css"],
+  // Composables are grouped in domain folders; Nuxt scans only the top level by default.
+  imports: { dirs: ["composables/**"] },
 
   app: {
     head: { htmlAttrs: { lang: "pt-BR" } },
