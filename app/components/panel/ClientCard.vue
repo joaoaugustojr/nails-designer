@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarIcon } from "@lucide/vue";
+import { CalendarIcon, CalendarPlusIcon } from "@lucide/vue";
 
 import type { ApiGet } from "~/types/api";
 
@@ -7,8 +7,13 @@ const props = defineProps<{ client: ApiGet<"/api/admin/clients">["items"][number
 const emit = defineEmits<{ cancelNext: []; remove: [] }>();
 
 const { isOwner } = usePanelUser();
+const route = useRoute();
 
 const timezone = useStoreTimezone();
+
+const bookingPath = computed(() =>
+  newBookingPath({ name: props.client.name, phone: props.client.phone, from: route.fullPath }),
+);
 
 const isNew = computed(() => props.client.visits === 0);
 
@@ -59,16 +64,23 @@ const cancellations = computed(() =>
         </h2>
         <span class="text-[13px] text-muted-foreground">{{ formatPhone(client.phone) }}</span>
       </div>
-      <Button as-child variant="link" size="inline" class="shrink-0">
-        <a
-          :href="whatsappUrl(client.phone)"
-          target="_blank"
-          rel="noopener"
-          :aria-label="`Conversar com ${client.name} no WhatsApp`"
-        >
-          WhatsApp
-        </a>
-      </Button>
+      <div class="flex shrink-0 gap-2">
+        <Button as-child variant="secondary" size="icon-lg" class="text-primary">
+          <a
+            :href="whatsappUrl(client.phone)"
+            target="_blank"
+            rel="noopener"
+            :aria-label="`Conversar com ${client.name} no WhatsApp`"
+          >
+            <WhatsappIcon aria-hidden="true" />
+          </a>
+        </Button>
+        <Button as-child variant="secondary" size="icon-lg" class="text-primary">
+          <NuxtLink :to="bookingPath" :aria-label="`Agendar para ${client.name}`">
+            <CalendarPlusIcon aria-hidden="true" />
+          </NuxtLink>
+        </Button>
+      </div>
     </div>
 
     <dl class="grid grid-cols-3 gap-2">
