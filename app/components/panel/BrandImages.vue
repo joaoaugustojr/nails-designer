@@ -2,8 +2,6 @@
 import { LoaderCircleIcon, PlusIcon, XIcon } from "@lucide/vue";
 import { VueDraggable } from "vue-draggable-plus";
 
-import { STORE_MAX_COVERS } from "#shared/schemas/store";
-
 const props = defineProps<{
   name: string;
   logoPath: string | null;
@@ -24,7 +22,6 @@ watch(
   (paths) => (covers.value = [...paths]),
 );
 
-const canAddCover = computed(() => props.canEdit && props.coverPaths.length < STORE_MAX_COVERS);
 const isUploading = computed(() => props.uploading !== null);
 
 function takeFile(event: Event) {
@@ -110,7 +107,7 @@ function pickCover(event: Event) {
           </button>
         </div>
         <label
-          v-if="canAddCover"
+          v-if="canEdit"
           class="flex aspect-[2/1] flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-input text-xs font-semibold text-muted-foreground"
           :class="isUploading ? 'pointer-events-none' : 'cursor-pointer'"
         >
@@ -132,8 +129,8 @@ function pickCover(event: Event) {
         </label>
       </VueDraggable>
       <p class="text-xs text-muted-foreground">
-        Até {{ STORE_MAX_COVERS }} fotos. Com mais de uma, o site alterna entre elas na ordem acima;
-        toque e segure uma capa para arrastá-la.
+        Com mais de uma foto, o site alterna entre elas na ordem acima; toque e segure uma capa para
+        arrastá-la.
       </p>
     </div>
   </div>

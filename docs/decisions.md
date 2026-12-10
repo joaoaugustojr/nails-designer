@@ -562,3 +562,8 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 - **"Editar" on each agenda booking** opens `/admin/bookings/[id]`: the new-booking form (`PanelBookingForm`), filled from `GET /api/admin/bookings/[id]` and saved with `PUT`. Covers a wrong service picked by the client or the owner, a new time, price or client.
 - Same rules as a panel booking: any day and time, only another confirmed booking conflicts (the booking's own old slot does not). Changing the service resets the price to the service's; the saved price stays until then.
 - A new time clears the reminders already sent, so the client is reminded of the new time. **The client gets no message about the change**: there is no approved WhatsApp template for it; the owner tells her on WhatsApp. Add a `booking_changed` template if it is needed.
+
+### No limit on cover photos (2026-12-10)
+
+- **The owner adds as many cover photos as she wants** (owner's request); `STORE_MAX_COVERS` is gone, supersedes "up to 10 cover photos".
+- So the site does not download every cover up front, the hero sets `src` only on the previous, current and next cover; the others load as the cross-fade reaches them.

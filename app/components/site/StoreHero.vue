@@ -25,6 +25,12 @@ onMounted(() => {
   );
 });
 
+const loadedCoverIndexes = computed(() => {
+  const count = props.store.coverPaths.length;
+  const current = coverIndex.value;
+  return new Set([(current - 1 + count) % count, current, (current + 1) % count]);
+});
+
 function showNextCover() {
   coverIndex.value = (coverIndex.value + 1) % props.store.coverPaths.length;
 }
@@ -53,7 +59,7 @@ const links = computed(() => {
       <img
         v-for="(path, index) in store.coverPaths"
         :key="path"
-        :src="path"
+        :src="loadedCoverIndexes.has(index) ? path : undefined"
         alt=""
         class="absolute inset-0 size-full object-cover object-center transition-opacity duration-1000 motion-reduce:transition-none"
         :class="index === coverIndex ? 'opacity-100' : 'opacity-0'"

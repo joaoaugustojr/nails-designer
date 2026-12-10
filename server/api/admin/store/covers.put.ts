@@ -1,8 +1,6 @@
 import { z } from "zod";
 
-import { STORE_MAX_COVERS } from "#shared/schemas/store";
-
-const bodySchema = z.object({ paths: z.array(z.string()).max(STORE_MAX_COVERS) });
+const bodySchema = z.object({ paths: z.array(z.string()) });
 
 export default defineEventHandler(async (event) => {
   requireOwner(event);

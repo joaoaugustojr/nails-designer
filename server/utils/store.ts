@@ -1,4 +1,4 @@
-import { STORE_MAX_COVERS, type StoreInput } from "#shared/schemas/store";
+import type { StoreInput } from "#shared/schemas/store";
 
 const emptyToNull = (value: string) => value || null;
 
@@ -79,10 +79,6 @@ export async function replaceStoreLogo(data: Uint8Array) {
 export async function addStoreCover(data: Uint8Array) {
   const image = await prepareImage(data);
   const { coverPaths } = await readSettings();
-  if (coverPaths.length >= STORE_MAX_COVERS) {
-    throw createError({ statusCode: 400, statusMessage: "Too many covers" });
-  }
-
   const path = await saveImage(image);
   await writeSettings({ coverPaths: [...coverPaths, path] });
   return { path };
