@@ -1,143 +1,15 @@
 <script setup lang="ts">
-import { NAME_MAX_LENGTH } from "#shared/schemas/fields";
-
 const { backTo, prefill } = readNewBookingQuery(useRoute().query);
 
-const {
-  form,
-  errors,
-  conflict,
-  formError,
-  isSaving,
-  serviceIds,
-  serviceName,
-  endTime,
-  suggestions,
-  chooseClient,
-  save,
-} = usePanelBookingForm(prefill);
-const isWhatsappActive = await useWhatsappActive();
-
 useHead({ title: "Novo agendamento" });
-
-const conflictText = computed(() => {
-  if (!conflict.value) return "";
-  const { clientName, startMinute, endMinute } = conflict.value;
-  return `Conflita com ${clientName}, ${minutesToTime(startMinute)} às ${minutesToTime(endMinute)}. Para encaixar, cancele esse agendamento antes.`;
-});
 </script>
 
 <template>
-  <form class="flex min-h-dvh flex-col" novalidate @submit.prevent="save">
-    <PanelDetailHeader title="Novo agendamento" :back-to="backTo" />
-
-    <FieldGroup class="flex-1 px-5 py-4">
-      <Field :data-invalid="!!errors.name || undefined">
-        <FieldLabel for="client-name">Cliente</FieldLabel>
-        <Input
-          id="client-name"
-          v-model="form.name"
-          :maxlength="NAME_MAX_LENGTH"
-          autocomplete="off"
-          placeholder="Nome da cliente"
-          :aria-invalid="!!errors.name || undefined"
-        />
-        <div v-if="suggestions.length" class="flex flex-col">
-          <button
-            v-for="client in suggestions"
-            :key="client.id"
-            type="button"
-            class="flex min-h-11 items-center justify-between gap-3 border-b border-border text-left text-sm last:border-b-0"
-            @click="chooseClient(client)"
-          >
-            <span class="font-semibold">{{ client.name }}</span>
-            <span class="text-muted-foreground">{{ formatPhone(client.phone) }}</span>
-          </button>
-        </div>
-        <FieldError v-if="errors.name">{{ errors.name }}</FieldError>
-      </Field>
-
-      <Field :data-invalid="!!errors.phone || undefined">
-        <FieldLabel for="client-phone">Celular (WhatsApp)</FieldLabel>
-        <PhoneInput
-          id="client-phone"
-          v-model="form.phone"
-          :aria-invalid="!!errors.phone || undefined"
-        />
-        <FieldError v-if="errors.phone">{{ errors.phone }}</FieldError>
-      </Field>
-
-      <Field>
-        <FieldLabel for="service">Serviço</FieldLabel>
-        <OptionSelect
-          id="service"
-          v-model="form.serviceId"
-          :options="serviceIds"
-          :format="serviceName"
-        />
-      </Field>
-
-      <div class="grid grid-cols-2 gap-3">
-        <Field :data-invalid="!!errors.date || undefined">
-          <FieldLabel for="date">Dia</FieldLabel>
-          <Input
-            id="date"
-            v-model="form.date"
-            type="date"
-            :aria-invalid="!!errors.date || undefined"
-          />
-        </Field>
-        <Field :data-invalid="!!errors.startMinute || undefined">
-          <FieldLabel for="time">Horário</FieldLabel>
-          <Input
-            id="time"
-            v-model="form.time"
-            type="time"
-            :aria-invalid="!!errors.startMinute || undefined"
-          />
-        </Field>
-      </div>
-      <FieldDescription v-if="endTime">Termina às {{ endTime }}.</FieldDescription>
-      <FieldError v-if="errors.date || errors.startMinute">
-        {{ errors.date ?? errors.startMinute }}
-      </FieldError>
-
-      <Field :data-invalid="!!errors.priceCents || undefined">
-        <FieldLabel for="price">Preço (R$)</FieldLabel>
-        <Input
-          id="price"
-          v-model="form.price"
-          inputmode="decimal"
-          placeholder="0,00"
-          :aria-invalid="!!errors.priceCents || undefined"
-        />
-        <FieldError v-if="errors.priceCents">{{ errors.priceCents }}</FieldError>
-      </Field>
-
-      <SurfaceCard v-if="isWhatsappActive" class="p-3.5">
-        <Field orientation="horizontal" class="justify-between">
-          <FieldLabel for="reminders" class="text-[15px]">Lembretes no WhatsApp</FieldLabel>
-          <Switch id="reminders" v-model="form.remindersOptIn" />
-        </Field>
-      </SurfaceCard>
-    </FieldGroup>
-
-    <footer
-      class="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card px-5 pt-3.5 pb-5"
-    >
-      <p v-if="conflictText" role="alert" class="text-sm text-destructive">
-        {{ conflictText }}
-        <NuxtLink :to="`/admin?date=${conflict!.date}`" class="font-bold underline">
-          Ver na agenda
-        </NuxtLink>
-      </p>
-      <p v-if="formError" role="alert" class="text-sm text-destructive">{{ formError }}</p>
-      <SubmitButton
-        class="w-full"
-        :is-pending="isSaving"
-        label="Agendar"
-        pending-label="Agendando…"
-      />
-    </footer>
-  </form>
+  <PanelBookingForm
+    title="Novo agendamento"
+    :back-to="backTo"
+    :prefill="prefill"
+    submit-label="Agendar"
+    pending-label="Agendando…"
+  />
 </template>

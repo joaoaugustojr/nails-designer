@@ -556,3 +556,9 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 
 - `app/composables/` has one folder per domain (`bookings/`, `clients/`, `store/`, `users/`, `waitlist/`); cross-cutting composables (`useConfirmDialog`, `usePushNotifications`) stay at the root.
 - Nuxt auto-imports only the top level by default, so `nuxt.config.ts` sets `imports: { dirs: ["composables/**"] }`. Callers keep using them without imports.
+
+### Editing a booking in the panel (2026-12-10)
+
+- **"Editar" on each agenda booking** opens `/admin/bookings/[id]`: the new-booking form (`PanelBookingForm`), filled from `GET /api/admin/bookings/[id]` and saved with `PUT`. Covers a wrong service picked by the client or the owner, a new time, price or client.
+- Same rules as a panel booking: any day and time, only another confirmed booking conflicts (the booking's own old slot does not). Changing the service resets the price to the service's; the saved price stays until then.
+- A new time clears the reminders already sent, so the client is reminded of the new time. **The client gets no message about the change**: there is no approved WhatsApp template for it; the owner tells her on WhatsApp. Add a `booking_changed` template if it is needed.

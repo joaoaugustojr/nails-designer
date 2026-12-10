@@ -37,6 +37,9 @@ const placeholder = computed(() => {
         <Button v-if="entry.clientPhone" as-child variant="link" size="inline">
           <a :href="whatsappUrl(entry.clientPhone)" target="_blank" rel="noopener">WhatsApp</a>
         </Button>
+        <Button as-child variant="quiet" size="inline">
+          <NuxtLink :to="`/admin/bookings/${entry.id}`">Editar</NuxtLink>
+        </Button>
         <Button variant="quiet" size="inline" @click="emit('cancel', entry.id, entry.clientName)">
           Cancelar
         </Button>

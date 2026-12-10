@@ -25,6 +25,7 @@ Steps marked **(you)** are done by hand, guided step by step; the rest is code w
 - [x] Services: list, active toggle, create/edit (photos, details, what's included, price, duration), delete.
 - [x] Hours: weekly working hours (several ranges per day), rules (gap, minimum notice, days ahead), cancellation setting, time off.
 - [x] Agenda: day view with bookings and free gaps, cancel a booking, block a time.
+- [x] Edit a booking from the agenda ("Editar"): service, day, time, price, client and reminders, on the new-booking form.
 - [x] Clients: `clients` table keyed by phone, bookings linked to a client, list with search and "Mostrar mais" pagination, metrics per card (visits, total spent, last visit, next booking, cancellations), new "Clientes" tab. Upcoming bookings first, then most recent activity.
 - [x] Panel users: owner creates (name, email, password) and removes admins; the owner cannot be removed.
 - [x] My account: every panel user changes her own name and password (current password required; other sessions end).

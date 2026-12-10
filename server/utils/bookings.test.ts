@@ -8,7 +8,13 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { createDatabase, migrateDatabase } from "../db/client";
 import { bookings, clients, services, workingHours } from "../db/schema";
 import { cancelBooking } from "./agenda";
-import { cancelBookingByClient, createBooking, createPanelBooking } from "./bookings";
+import {
+  cancelBookingByClient,
+  createBooking,
+  createPanelBooking,
+  getPanelBooking,
+  updatePanelBooking,
+} from "./bookings";
 
 vi.stubGlobal("createError", (error: object) => Object.assign(new Error(), error));
 const dir = mkdtempSync(join(tmpdir(), "nails-bookings-"));
@@ -244,5 +250,52 @@ describe("createPanelBooking", () => {
       statusCode: 409,
       data: { clientName: "Ana", date: SUNDAY, startMinute: 600, endMinute: 660 },
     });
+  });
+});
+
+describe("updatePanelBooking", () => {
+  const SUNDAY = "2026-11-22";
+  const panelRequest = (changes: Partial<Parameters<typeof createPanelBooking>[0]> = {}) => ({
+    serviceId,
+    date: SUNDAY,
+    startMinute: 10 * 60,
+    priceCents: 5000,
+    name: "Ana",
+    phone: "11912345678",
+    remindersOptIn: false,
+    ...changes,
+  });
+  const bookingIdOf = async (phone: string) =>
+    (await db.query.bookings.findFirst({ where: eq(bookings.clientPhone, phone) }))!.id;
+
+  it("changes the service, price and time, overlapping only its own old slot", async () => {
+    await createPanelBooking(panelRequest());
+    const [longer] = await db
+      .insert(services)
+      .values({ name: "Molde F1", priceCents: 9000, durationMinutes: 120 })
+      .returning({ id: services.id });
+    const id = await bookingIdOf("11912345678");
+
+    await updatePanelBooking(
+      id,
+      panelRequest({ serviceId: longer!.id, startMinute: 10 * 60 + 30, priceCents: 9000 }),
+    );
+
+    expect(await db.query.bookings.findFirst()).toMatchObject({
+      serviceName: "Molde F1",
+      servicePriceCents: 9000,
+      startsAt: new Date(`${SUNDAY}T10:30:00-03:00`),
+      endsAt: new Date(`${SUNDAY}T12:30:00-03:00`),
+    });
+    expect(await getPanelBooking(id)).toMatchObject({ startMinute: 630, priceCents: 9000 });
+  });
+
+  it("refuses a time that overlaps another booking", async () => {
+    await createPanelBooking(panelRequest());
+    await createPanelBooking(panelRequest({ startMinute: 12 * 60, phone: "11987654321" }));
+    const id = await bookingIdOf("11987654321");
+    await expect(
+      updatePanelBooking(id, panelRequest({ startMinute: 10 * 60 + 30, phone: "11987654321" })),
+    ).rejects.toMatchObject({ statusCode: 409, data: { clientName: "Ana" } });
   });
 });

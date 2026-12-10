@@ -1,9 +1,8 @@
 import { refDebounced } from "@vueuse/core";
 
-import { panelBookingSchema } from "#shared/schemas/booking";
+import { type PanelBookingInput, panelBookingSchema } from "#shared/schemas/booking";
 
 import type { ApiGet } from "~/types/api";
-import type { NewBookingPrefill } from "~/utils/new-booking";
 
 type FieldName = "name" | "phone" | "date" | "startMinute" | "priceCents";
 
@@ -22,17 +21,17 @@ const MAX_SUGGESTIONS = 3;
 type ClientMatch = ApiGet<"/api/admin/clients">["items"][number];
 type Conflict = { clientName: string; date: string; startMinute: number; endMinute: number };
 
-export function usePanelBookingForm(prefill: NewBookingPrefill) {
+export function usePanelBookingForm(prefill: Partial<PanelBookingInput>, bookingId?: number) {
   const { data: services } = useFetch("/api/admin/services");
 
   const form = reactive({
     serviceId: prefill.serviceId ?? 0,
     date: prefill.date ?? "",
-    time: "",
-    price: "",
+    time: prefill.startMinute === undefined ? "" : minutesToTime(prefill.startMinute),
+    price: prefill.priceCents === undefined ? "" : centsToPriceInput(prefill.priceCents),
     name: prefill.name ?? "",
     phone: formatPhone(prefill.phone ?? ""),
-    remindersOptIn: false,
+    remindersOptIn: prefill.remindersOptIn ?? false,
   });
   const errors = ref<Partial<Record<FieldName, string>>>({});
   const conflict = ref<Conflict | null>(null);
@@ -52,8 +51,9 @@ export function usePanelBookingForm(prefill: NewBookingPrefill) {
   );
   watch(
     service,
-    (chosen) => {
-      if (chosen) form.price = centsToPriceInput(chosen.priceCents);
+    (chosen, previous) => {
+      const keepsSavedPrice = !previous && prefill.priceCents !== undefined;
+      if (chosen && !keepsSavedPrice) form.price = centsToPriceInput(chosen.priceCents);
     },
     { immediate: true },
   );
@@ -105,7 +105,11 @@ export function usePanelBookingForm(prefill: NewBookingPrefill) {
     formError.value = "";
     isSaving.value = true;
     try {
-      await $fetch("/api/admin/bookings", { method: "POST", body: parsed.data });
+      if (bookingId) {
+        await $fetch(`/api/admin/bookings/${bookingId}`, { method: "PUT", body: parsed.data });
+      } else {
+        await $fetch("/api/admin/bookings", { method: "POST", body: parsed.data });
+      }
       await navigateTo({ path: "/admin", query: { date: parsed.data.date } });
     } catch (failure) {
       const details = (failure as { data?: { data?: Conflict } }).data?.data;
@@ -116,7 +120,7 @@ export function usePanelBookingForm(prefill: NewBookingPrefill) {
       formError.value =
         errorStatus(failure) === 409
           ? "Esse horário acabou de ser ocupado. Escolha outro."
-          : "Não foi possível agendar. Tente de novo.";
+          : "Não foi possível salvar. Tente de novo.";
     } finally {
       isSaving.value = false;
     }

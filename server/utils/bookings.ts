@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 
 import type { BookingInput, PanelBookingInput } from "../../shared/schemas/booking";
 import { firstName } from "../../shared/utils/text";
@@ -59,6 +59,16 @@ function bookingTimes(
   };
 }
 
+function rethrowOverlap(error: unknown): never {
+  if (errorText(error).includes("booking_overlap")) throw slotTaken();
+  throw error;
+}
+
+// The forms hide the opt-in while WhatsApp is off; saving it would send reminders
+// nobody was promised once it is turned on.
+const remindersAllowed = (optIn: boolean, settings: Settings) =>
+  optIn && isWhatsappActive(settings);
+
 async function saveBooking(db: Database, booking: NewBooking, settings: Settings) {
   const { service } = booking;
   const { startsAt, endsAt } = bookingTimes(booking, settings.timezone);
@@ -76,16 +86,13 @@ async function saveBooking(db: Database, booking: NewBooking, settings: Settings
         endsAt,
         clientName: booking.name,
         clientPhone: booking.phone,
-        // The forms hide the opt-in while WhatsApp is off; saving it would send reminders
-        // nobody was promised once it is turned on.
-        remindersOptIn: booking.remindersOptIn && isWhatsappActive(settings),
+        remindersOptIn: remindersAllowed(booking.remindersOptIn, settings),
         token,
         idempotencyKey: booking.idempotencyKey,
       }),
     ]);
   } catch (error) {
-    if (errorText(error).includes("booking_overlap")) throw slotTaken();
-    throw error;
+    rethrowOverlap(error);
   }
   void notify(
     bookingMessage(
@@ -142,50 +149,140 @@ export function createBooking(input: BookingInput) {
   });
 }
 
+async function findPanelService(db: Database, id: number) {
+  const service = await db.query.services.findFirst({
+    where: eq(services.id, id),
+    columns: { id: true, name: true, durationMinutes: true },
+  });
+  if (!service) throw createError({ statusCode: 404, statusMessage: "Service not found" });
+  return service;
+}
+
+async function throwIfOverlaps(
+  db: Database,
+  { startsAt, endsAt, exceptId }: { startsAt: Date; endsAt: Date; exceptId?: number },
+  timezone: string,
+) {
+  const conflict = await db.query.bookings.findFirst({
+    where: and(
+      eq(bookings.status, "confirmed"),
+      lt(bookings.startsAt, endsAt),
+      gt(bookings.endsAt, startsAt),
+      exceptId === undefined ? undefined : ne(bookings.id, exceptId),
+    ),
+    columns: { clientName: true, startsAt: true, endsAt: true },
+  });
+  if (!conflict) return;
+  const zoned = (instant: Date) => utcToZoned(instant.getTime(), timezone);
+  throw createError({
+    statusCode: 409,
+    statusMessage: "Overlaps another booking",
+    data: {
+      clientName: conflict.clientName,
+      date: zoned(conflict.startsAt).date,
+      startMinute: zoned(conflict.startsAt).minutes,
+      endMinute: zoned(conflict.endsAt).minutes,
+    },
+  });
+}
+
 // The owner may book outside working hours and over her own time off; another
 // confirmed booking is the only conflict, and she cancels it first if she wants the slot.
 export function createPanelBooking(input: PanelBookingInput) {
   return oneAtATime(async () => {
     const db = await useDb();
     const [service, settings] = await Promise.all([
-      db.query.services.findFirst({
-        where: eq(services.id, input.serviceId),
-        columns: { id: true, name: true, durationMinutes: true },
-      }),
+      findPanelService(db, input.serviceId),
       readSettings(),
     ]);
-    if (!service) throw createError({ statusCode: 404, statusMessage: "Service not found" });
-
     const { startsAt, endsAt } = bookingTimes({ ...input, service }, settings.timezone);
-    const conflict = await db.query.bookings.findFirst({
-      where: and(
-        eq(bookings.status, "confirmed"),
-        lt(bookings.startsAt, endsAt),
-        gt(bookings.endsAt, startsAt),
-      ),
-      columns: { clientName: true, startsAt: true, endsAt: true },
-    });
-    if (conflict) {
-      const zoned = (instant: Date) => utcToZoned(instant.getTime(), settings.timezone);
-      throw createError({
-        statusCode: 409,
-        statusMessage: "Overlaps another booking",
-        data: {
-          clientName: conflict.clientName,
-          date: zoned(conflict.startsAt).date,
-          startMinute: zoned(conflict.startsAt).minutes,
-          endMinute: zoned(conflict.endsAt).minutes,
-        },
-      });
-    }
-
+    await throwIfOverlaps(db, { startsAt, endsAt }, settings.timezone);
     return saveBooking(db, { ...input, service }, settings);
   });
 }
 
-const TOKEN_PATTERN = /^[\w-]{32}$/;
-
 const bookingNotFound = () => createError({ statusCode: 404, statusMessage: "Booking not found" });
+
+export async function getPanelBooking(id: number) {
+  const db = await useDb();
+  const [booking, { timezone }] = await Promise.all([
+    db.query.bookings.findFirst({
+      where: and(eq(bookings.id, id), eq(bookings.status, "confirmed")),
+      columns: {
+        serviceId: true,
+        startsAt: true,
+        servicePriceCents: true,
+        clientName: true,
+        clientPhone: true,
+        remindersOptIn: true,
+      },
+    }),
+    readSettings(),
+  ]);
+  if (!booking) throw bookingNotFound();
+  const start = utcToZoned(booking.startsAt.getTime(), timezone);
+  return {
+    serviceId: booking.serviceId ?? undefined,
+    date: start.date,
+    startMinute: start.minutes,
+    priceCents: booking.servicePriceCents,
+    name: booking.clientName,
+    phone: booking.clientPhone,
+    remindersOptIn: booking.remindersOptIn,
+  };
+}
+
+// Same rules as createPanelBooking. A new time sends the reminders again; the client is not
+// messaged about the change itself (no approved WhatsApp template for it).
+export function updatePanelBooking(id: number, input: PanelBookingInput) {
+  return oneAtATime(async () => {
+    const db = await useDb();
+    const [current, service, settings] = await Promise.all([
+      db.query.bookings.findFirst({
+        where: and(eq(bookings.id, id), eq(bookings.status, "confirmed")),
+        columns: { startsAt: true },
+      }),
+      findPanelService(db, input.serviceId),
+      readSettings(),
+    ]);
+    if (!current) throw bookingNotFound();
+
+    const { startsAt, endsAt } = bookingTimes({ ...input, service }, settings.timezone);
+    await throwIfOverlaps(db, { startsAt, endsAt, exceptId: id }, settings.timezone);
+    const isRescheduled = current.startsAt.getTime() !== startsAt.getTime();
+    try {
+      await db.batch([
+        upsertClient(db, { phone: input.phone, name: input.name }),
+        db
+          .update(bookings)
+          .set({
+            serviceId: service.id,
+            clientId: sql`(select ${clients.id} from ${clients} where ${clients.phone} = ${input.phone})`,
+            serviceName: service.name,
+            serviceDurationMinutes: service.durationMinutes,
+            servicePriceCents: input.priceCents,
+            startsAt,
+            endsAt,
+            clientName: input.name,
+            clientPhone: input.phone,
+            remindersOptIn: remindersAllowed(input.remindersOptIn, settings),
+            ...(isRescheduled && {
+              reminderDayBeforeSentAt: null,
+              reminderDaySentAt: null,
+              reminder1hSentAt: null,
+              reminder30mSentAt: null,
+              ownerReminderSentAt: null,
+            }),
+          })
+          .where(eq(bookings.id, id)),
+      ]);
+    } catch (error) {
+      rethrowOverlap(error);
+    }
+  });
+}
+
+const TOKEN_PATTERN = /^[\w-]{32}$/;
 
 export async function findBookingByToken(token: string) {
   if (!TOKEN_PATTERN.test(token)) throw bookingNotFound();
