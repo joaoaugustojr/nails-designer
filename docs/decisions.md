@@ -567,3 +567,11 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 
 - **The owner adds as many cover photos as she wants** (owner's request); `STORE_MAX_COVERS` is gone, supersedes "up to 10 cover photos".
 - So the site does not download every cover up front, the hero sets `src` only on the previous, current and next cover; the others load as the cross-fade reaches them.
+
+### Revenue page (2026-12-11)
+
+- **"Faturamento" tab, owner only** (`/admin/revenue`, `GET /api/admin/revenue`, `requireOwner`): admins do not see the store's revenue.
+- **Revenue = the saved price of confirmed bookings.** The owner records what the client actually paid by editing the booking's price ("Editar"), and a client who did not come is cancelled, so she adds nothing. No separate "paid" field.
+- **Earned** counts bookings that have already started; **expected** counts those still ahead in the period. The total is compared with the whole previous period.
+- **Periods: day, week (Monday to Sunday), month, year**, with previous/next arrows instead of a free date range. The chart shows days (week, month) or months (year); none for a single day.
+- **The chart is plain HTML bars**, not a chart library: one bar chart does not justify a dependency.

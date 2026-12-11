@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { CalendarIcon, ClockIcon, StoreIcon, TextAlignStartIcon, UsersIcon } from "@lucide/vue";
+import {
+  CalendarIcon,
+  ChartColumnIcon,
+  ClockIcon,
+  StoreIcon,
+  TextAlignStartIcon,
+  UsersIcon,
+} from "@lucide/vue";
 
-const tabs = [
+const { isOwner } = usePanelUser();
+
+const allTabs = [
   { to: "/admin", label: "Agenda", icon: CalendarIcon },
   { to: "/admin/clients", label: "Clientes", icon: UsersIcon },
   { to: "/admin/services", label: "Serviços", icon: TextAlignStartIcon },
   { to: "/admin/hours", label: "Horários", icon: ClockIcon },
+  { to: "/admin/revenue", label: "Faturamento", icon: ChartColumnIcon, isOwnerOnly: true },
   { to: "/admin/store", label: "Loja", icon: StoreIcon },
 ];
+const tabs = computed(() => allTabs.filter((tab) => isOwner.value || !tab.isOwnerOnly));
 </script>
 
 <template>
@@ -18,7 +29,7 @@ const tabs = [
 
     <nav
       aria-label="Painel"
-      class="fixed inset-x-0 bottom-0 grid h-[72px] grid-cols-5 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+      class="fixed inset-x-0 bottom-0 grid h-[72px] auto-cols-fr grid-flow-col border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <NuxtLink
         v-for="tab in tabs"
