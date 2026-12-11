@@ -5,20 +5,16 @@ const props = defineProps<{
   date: string;
   title: string;
   summary: string;
-  lastOpenDate: string;
-  openWeekdays: number[];
-  bookedDates: string[];
+  maxDate?: string;
+  isDateDisabled?: (date: string) => boolean;
 }>();
 const emit = defineEmits<{ select: [date: string] }>();
 
 const isOpen = ref(false);
 const selected = computed(() => parseDate(props.date));
-const lastOpen = computed(() => parseDate(props.lastOpenDate));
+const max = computed(() => (props.maxDate ? parseDate(props.maxDate) : undefined));
 
-const isClosed = (day: DateValue) => {
-  const date = day.toString();
-  return !isOpenWeekday(date, props.openWeekdays) && !props.bookedDates.includes(date);
-};
+const isDisabled = (day: DateValue) => props.isDateDisabled?.(day.toString()) ?? false;
 
 function pick(value: DateValue | undefined) {
   if (!value) return;
@@ -29,22 +25,13 @@ function pick(value: DateValue | undefined) {
 
 <template>
   <Popover v-model:open="isOpen">
-    <PopoverTrigger as-child>
-      <button
-        type="button"
-        class="flex min-h-11 flex-1 flex-col items-center justify-center rounded-xl text-center"
-        aria-label="Escolher o dia no calendário"
-      >
-        <span class="text-[15px] font-bold">{{ title }}</span>
-        <span class="text-xs text-muted-foreground">{{ summary }}</span>
-      </button>
-    </PopoverTrigger>
+    <PanelPickerTrigger :title="title" :summary="summary" label="Escolher o dia no calendário" />
     <PopoverContent class="w-auto p-0" align="center">
       <Calendar
         :model-value="selected"
         :default-placeholder="selected"
-        :max-value="lastOpen"
-        :is-date-disabled="isClosed"
+        :max-value="max"
+        :is-date-disabled="isDisabled"
         locale="pt-BR"
         class="[--cell-size:--spacing(10)]"
         @update:model-value="pick"

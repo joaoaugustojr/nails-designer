@@ -32,6 +32,11 @@ export async function useAgenda() {
   });
   const isLastDate = computed(() => !!agenda.value && agenda.value.date >= lastDate.value);
 
+  const isClosedDay = (date: string) =>
+    !!agenda.value &&
+    !isOpenWeekday(date, agenda.value.openWeekdays) &&
+    !agenda.value.bookedDates.includes(date);
+
   function goToDay(offset: number) {
     if (!agenda.value) return;
     return navigateTo({ query: { date: addDays(agenda.value.date, offset) } });
@@ -53,6 +58,7 @@ export async function useAgenda() {
     summary,
     lastDate,
     isLastDate,
+    isClosedDay,
     goToDay,
     goToDate,
     cancelBooking,

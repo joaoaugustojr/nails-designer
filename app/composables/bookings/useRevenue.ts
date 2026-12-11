@@ -20,17 +20,20 @@ export async function useRevenue() {
     typeof route.query.date === "string" ? route.query.date : undefined,
   );
 
+  const timezone = useStoreTimezone();
+  const date = computed(() => requestedDate.value ?? todayIn(timezone.value));
+  const range = computed(() => revenueRange(period.value, date.value));
+
   const { data: revenue } = await useFetch("/api/admin/revenue", {
-    query: computed(() => ({ period: period.value, date: requestedDate.value })),
+    query: computed(() => ({ period: period.value, date: date.value })),
   });
 
   const title = computed(() => {
-    if (!revenue.value) return "";
-    const { period: shownPeriod, start, end, today } = revenue.value;
+    const { start, end } = range.value;
     const year = start.slice(0, 4);
-    if (shownPeriod === "day") return formatAgendaDay(start, today);
-    if (shownPeriod === "week") return formatDayRange(start, addDays(end, -1));
-    if (shownPeriod === "month") return `${dateParts(start).longMonth} ${year}`;
+    if (period.value === "day") return formatAgendaDay(start, todayIn(timezone.value));
+    if (period.value === "week") return formatDayRange(start, addDays(end, -1));
+    if (period.value === "month") return `${dateParts(start).longMonth} ${year}`;
     return year;
   });
 
@@ -48,23 +51,27 @@ export async function useRevenue() {
 
   function selectPeriod(value: unknown) {
     if (!isPeriod(value)) return;
-    return navigateTo({ query: { period: value, date: requestedDate.value } });
+    return navigateTo({ query: { period: value, date: date.value } });
+  }
+
+  function goToDate(date: string) {
+    return navigateTo({ query: { period: period.value, date } });
   }
 
   function goToPeriod(direction: -1 | 1) {
-    if (!revenue.value) return;
-    const date = direction < 0 ? revenue.value.previousStart : revenue.value.end;
-    return navigateTo({ query: { period: period.value, date } });
+    return goToDate(direction < 0 ? range.value.previousStart : range.value.end);
   }
 
   return {
     revenue,
     period,
+    date,
     title,
     totalCents,
     averageCents,
     changePercent,
     selectPeriod,
     goToPeriod,
+    goToDate,
   };
 }

@@ -12,13 +12,19 @@ useHead({ title: "Faturamento" });
 const {
   revenue,
   period,
+  date,
   title,
   totalCents,
   averageCents,
   changePercent,
   selectPeriod,
   goToPeriod,
+  goToDate,
 } = await useRevenue();
+
+const countLabel = computed(() =>
+  plural(revenue.value?.bookingCount ?? 0, "atendimento", "atendimentos"),
+);
 
 const chartPeriod = computed(() => {
   const shownPeriod = revenue.value?.period;
@@ -71,7 +77,13 @@ const stats = computed(() => [
           >
             <ChevronLeftIcon aria-hidden="true" />
           </Button>
-          <p class="flex-1 text-center text-[15px] font-bold">{{ title }}</p>
+          <PanelPeriodPicker
+            :period="period"
+            :date="date"
+            :title="title"
+            :summary="countLabel"
+            @select="goToDate"
+          />
           <Button
             variant="outline"
             size="icon-lg"

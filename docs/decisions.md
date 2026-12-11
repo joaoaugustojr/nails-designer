@@ -575,3 +575,8 @@ The mockups are portrait phones; the site must also work sideways, on tablets an
 - **Earned** counts bookings that have already started; **expected** counts those still ahead in the period. The total is compared with the whole previous period.
 - **Periods: day, week (Monday to Sunday), month, year**, with previous/next arrows instead of a free date range. The chart shows days (week, month) or months (year); none for a single day.
 - **The chart is plain HTML bars**, not a chart library: one bar chart does not justify a dependency.
+
+### Revenue page: date picker and navigation (2026-12-11)
+
+- **The picker matches the period** (`PanelPeriodPicker`): a day on the day calendar (`PanelDayPicker`), a whole week on a range calendar starting on Monday (shadcn `range-calendar`), a month on a 12-month grid, a year on a grid of 12 years. `PanelDayPicker` takes an optional `maxDate` and `isDateDisabled`; the agenda passes its last open day and its closed days.
+- **Period math lives in `shared/utils/revenue.ts`** (`revenueRange`), used by the page and the server. The arrows step from the period in the URL, not from the last response, so quick clicks or a period switch while loading no longer land on the wrong dates.

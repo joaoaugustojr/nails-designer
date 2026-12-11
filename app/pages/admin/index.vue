@@ -4,8 +4,18 @@ import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, Share2Icon } from "@lucide
 definePageMeta({ layout: "panel" });
 useHead({ title: "Agenda" });
 
-const { agenda, title, summary, lastDate, isLastDate, goToDay, goToDate, cancelBooking, refresh } =
-  await useAgenda();
+const {
+  agenda,
+  title,
+  summary,
+  lastDate,
+  isLastDate,
+  isClosedDay,
+  goToDay,
+  goToDate,
+  cancelBooking,
+  refresh,
+} = await useAgenda();
 const isBlocking = ref(false);
 const route = useRoute();
 const bookingPath = computed(() =>
@@ -57,9 +67,8 @@ async function onBlocked() {
             :date="agenda.date"
             :title="title"
             :summary="summary"
-            :last-open-date="lastDate"
-            :open-weekdays="agenda.openWeekdays"
-            :booked-dates="agenda.bookedDates"
+            :max-date="lastDate"
+            :is-date-disabled="isClosedDay"
             @select="goToDate"
           />
           <Button
